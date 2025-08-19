@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Daytona Vault — Caja Fuerte</title>
+  <style>
+    :root{
+      --bg:#050406;
+      --panel:#0f0b12;
+      --violet:#8b5cf6;
+      --violet-2:#6d28d9;
+      --white:#ffffff;
+      --muted:#bfb8d9;
+      --danger:#ff6b6b;
+      --glass: rgba(255,255,255,0.03);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg),#07060a);font-family:Inter,Segoe UI,Arial,sans-serif;color:var(--white)}
+    .wrap{max-width:980px;margin:18px auto;padding:18px}
+    header{display:flex;align-items:center;gap:12px;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:56px;height:56px;border-radius:10px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 30px rgba(107,33,168,0.25); overflow:hidden;}
+    .logo img{width:100%; height:100%; border-radius:10px; object-fit:cover;}
+    h1{margin:0;font-size:20px;color:var(--violet);letter-spacing:0.5px}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+
+    .panel{background:linear-gradient(180deg,var(--panel),#0b0710);border:1px solid rgba(139,92,246,0.12);padding:14px;border-radius:12px;margin-top:16px;box-shadow:0 8px 30px rgba(2,1,8,0.6)}
+
+    .balanceRow{display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+    .balanceCard{flex:1 1 260px;background:var(--glass);padding:14px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);}
+    .balanceLabel{font-size:13px;color:var(--muted)}
+    .balanceValue{font-size:28px;color:var(--violet);font-weight:700;}
+
+    .controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+    .controlBox{flex:1 1 320px;padding:12px;border-radius:10px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03)}
+    .controlBox label{display:block;font-size:13px;color:var(--muted);margin-bottom:8px}
+    .controlBox input[type=number], .controlBox input[type=text]{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:var(--white);font-size:16px}
+
+    .btnRow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+    button.btn{padding:10px 14px;border-radius:8px;border:0;font-weight:700;cursor:pointer}
+    .btn-primary{background:linear-gradient(90deg,var(--violet),var(--violet-2));color:var(--white)}
+    .btn-secondary{background:transparent;border:1px solid rgba(139,92,246,0.12);color:var(--violet)}
+    .btn-danger{background:transparent;border:1px solid rgba(255,107,107,0.12);color:var(--danger)}
+
+    .stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+    .stat{flex:1 1 180px;padding:12px;border-radius:8px;background:rgba(255,255,255,0.01);border:1px solid rgba(255,255,255,0.02)}
+    .stat .label{font-size:12px;color:var(--muted)}
+    .stat .num{font-size:18px;font-weight:700;color:var(--white)}
+
+    .history{margin-top:16px}
+    .history h3{margin:0 0 10px;color:var(--violet)}
+    .historyList{max-height:320px;overflow:auto;border-radius:8px;padding:8px;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent);border:1px solid rgba(255,255,255,0.02)}
+    .tx{display:flex;gap:12px;align-items:center;padding:8px;border-radius:8px;margin-bottom:8px;background:rgba(255,255,255,0.01);border:1px solid rgba(255,255,255,0.02)}
+    .tx .when{flex:0 0 150px;font-size:12px;color:var(--muted)}
+    .tx .desc{flex:1 1 auto;font-size:14px}
+    .tx .amount{flex:0 0 120px;text-align:right;font-weight:700}
+    .tx.in .amount{color:#6ef58a}
+    .tx.out .amount{color:#ff8b8b}
+    .tx button.del{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted);padding:6px 8px;border-radius:6px}
+
+    .actionsBottom{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:12px}
+    .small{font-size:13px;color:var(--muted)}
+
+    .topRightActions{display:flex;gap:8px}
+
+    footer{margin-top:24px;text-align:center;color:var(--muted);font-size:13px}
+
+    @media(max-width:700px){.balanceRow{flex-direction:column}.controls{flex-direction:column}.stat{flex:1 1 100%}.tx .when{display:none}.tx .amount{flex:0 0 100px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">
+          <img src="https://i.imgur.com/grxZCg7.png" alt="Daytona Logo">
+        </div>
+        <div>
+          <h1>Daytona Vault</h1>
+          <p class="lead">Caja fuerte — registra ingresos, retiros y lleva historial seguro en tu dispositivo.</p>
+        </div>
+      </div>
+      <div class="topRightActions">
+        <button id="exportBtn" class="btn btn-secondary" title="Exportar historial">Exportar CSV</button>
+        <button id="importBtn" class="btn btn-secondary" title="Importar CSV">Importar</button>
+        <input type="file" id="fileInput" accept="text/csv" style="display:none">
+        <button id="clearBtn" class="btn btn-danger">Borrar todo</button>
+      </div>
+    </header>
+
+    <section class="panel">
+      <div class="balanceRow">
+        <div class="balanceCard">
+          <div class="balanceLabel">Balance actual</div>
+          <div class="balanceValue" id="balance">$0</div>
+          <div class="small" style="margin-top:6px;color:var(--muted)">Última actualización: <span id="lastUpdate">-</span></div>
+        </div>
+
+        <div style="flex:1 1 420px;">
+          <div class="controls">
+            <div class="controlBox">
+              <label for="amount">Monto (ej: 1500)</label>
+              <input id="amount" type="number" min="0" placeholder="Cantidad a depositar / retirar">
+              <label for="note" style="margin-top:8px">Descripción (opcional)</label>
+              <input id="note" type="text" placeholder="Ej: Recaudación, Pago proveedor, Retiro caja">
+              <div class="btnRow">
+                <button id="depositBtn" class="btn btn-primary">Depositar</button>
+                <button id="withdrawBtn" class="btn btn-secondary" style="color:var(--white)">Retirar</button>
+                <button id="resetInputs" class="btn" style="background:transparent;border:1px solid rgba(255,255,255,0.03);color:var(--muted)">Limpiar</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="stats" style="margin-top:12px">
+            <div class="stat">
+              <div class="label">Total Ingresos</div>
+              <div class="num" id="totalIn">$0</div>
+            </div>
+            <div class="stat">
+              <div class="label">Total Retiros</div>
+              <div class="num" id="totalOut">$0</div>
+            </div>
+            <div class="stat">
+              <div class="label">Transacciones</div>
+              <div class="num" id="txCount">0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="history">
+        <h3>Historial de movimientos</h3>
+        <div class="historyList" id="historyList"></div>
+        <div class="actionsBottom">
+          <div class="small">Puedes eliminar entradas individualmente o borrar todo con el botón \"Borrar todo\".</div>
+          <div>
+            <button id="undoBtn" class="btn btn-secondary">Deshacer último</button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <footer>Guardado localmente en tu dispositivo • Daytona</footer>
+  </div>
+
+  <!-- Aquí pondremos el script en la segunda parte -->
+  <script>
+    const STORAGE_KEY = 'daytona_vault_v1';
+    const balanceEl = document.getElementById('balance');
+    const lastUpdateEl = document.getElementById('lastUpdate');
+    const amountInput = document.getElementById('amount');
+    const noteInput = document.getElementById('note');
+    const depositBtn = document.getElementById('depositBtn');
+    const withdrawBtn = document.getElementById('withdrawBtn');
+    const historyList = document.getElementById('historyList');
+    const totalInEl = document.getElementById('totalIn');
+    const totalOutEl = document.getElementById('totalOut');
+    const txCountEl = document.getElementById('txCount');
+    const resetInputsBtn = document.getElementById('resetInputs');
+    const clearBtn = document.getElementById('clearBtn');
+    const exportBtn = document.getElementById('exportBtn');
+    const importBtn = document.getElementById('importBtn');
+    const fileInput = document.getElementById('fileInput');
+    const undoBtn = document.getElementById('undoBtn');
+
+    let state = { balance: 0, history: [] };
+
+    // Cargar estado del localStorage
+    function loadState(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if(raw){
+          state = JSON.parse(raw);
+        }
+      }catch(e){ console.error('No se pudo leer storage', e); }
+    }
+
+    // Guardar estado en localStorage
+    function saveState(){
+      state.lastModified = Date.now();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function formatMoney(n){ return '$' + Number(n).toLocaleString(); }
+
+    // Escapar texto para HTML
+    function escapeHtml(text){ const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
+
+    // Renderizar datos
+    function render(){
+      balanceEl.textContent = formatMoney(state.balance);
+      lastUpdateEl.textContent = state.lastModified ? new Date(state.lastModified).toLocaleString() : '-';
+      const totalIn = state.history.filter(t=>t.type==='in').reduce((s,t)=>s+t.amount,0);
+      const totalOut = state.history.filter(t=>t.type==='out').reduce((s,t)=>s+t.amount,0);
+      totalInEl.textContent = formatMoney(totalIn);
+      totalOutEl.textContent = formatMoney(totalOut);
+      txCountEl.textContent = state.history.length;
+
+      historyList.innerHTML = '';
+      if(state.history.length===0){
+        historyList.innerHTML = '<div style="text-align:center;color:var(--muted);padding:18px">No hay movimientos aún.</div>'
+      }
+
+      state.history.slice().reverse().forEach(tx=>{
+        const row = document.createElement('div');
+        row.className = 'tx ' + (tx.type==='in'?'in':'out');
+        row.innerHTML = `
+          <div class="when">${new Date(tx.ts).toLocaleString()}</div>
+          <div class="desc">${tx.note ? escapeHtml(tx.note) : (tx.type==='in'?'Depósito':'Retiro')}</div>
+          <div class="amount">${tx.type==='in'?'+ ':'- '}${formatMoney(tx.amount)}</div>
+          <div><button class="del" data-id="${tx.id}">Eliminar</button></div>
+        `;
+        historyList.appendChild(row);
+      });
+
+      historyList.querySelectorAll('button.del').forEach(b=>{
+        b.addEventListener('click', (e)=>{
+          const id = e.currentTarget.dataset.id;
+          if(confirm('Eliminar esta transacción?')){
+            state.history = state.history.filter(x=>x.id!==id);
+            recalcBalance();
+            saveState();
+            render();
+          }
+        });
+      });
+    }
+
+    // Recalcular balance
+    function recalcBalance(){
+      state.balance = state.history.reduce((s,t)=> t.type==='in' ? s + t.amount : s - t.amount , 0);
+    }
+
+    // Agregar transacción
+    function addTransaction(type, amount, note){
+      amount = Number(amount);
+      if(!amount || amount <= 0) { alert('Ingresa un monto válido mayor a 0'); return; }
+      if(type==='out' && amount > state.balance){
+        if(!confirm('El retiro supera el balance actual. Continuar y permitir saldo negativo?')) return;
+      }
+      const tx = { id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2,8), type, amount, note: note || '', ts: Date.now() };
+      state.history.push(tx);
+      recalcBalance();
+      saveState();
+      render();
+      amountInput.value='';
+      noteInput.value='';
+    }
+
+    depositBtn.addEventListener('click', ()=> addTransaction('in', Number(amountInput.value), noteInput.value));
+    withdrawBtn.addEventListener('click', ()=> addTransaction('out', Number(amountInput.value), noteInput.value));
+    resetInputsBtn.addEventListener('click', ()=>{ amountInput.value=''; noteInput.value=''; });
+
+    clearBtn.addEventListener('click', ()=>{
+      if(confirm('Borrar TODO el historial y balance? Esta acción no se puede deshacer.')){
+        state = { balance:0, history:[] };
+        saveState();
+        render();
+      }
+    });
+
+    undoBtn.addEventListener('click', ()=>{
+      if(state.history.length===0) return alert('No hay transacciones para deshacer');
+      state.history.pop();
+      recalcBalance();
+      saveState();
+      render();
+      alert('Última transacción deshecha.');
+    });
+
+    // Exportar CSV
+    exportBtn.addEventListener('click', ()=>{
+      if(state.history.length===0) return alert('No hay datos para exportar');
+      const rows = [['id','type','amount','note','timestamp']];
+      state.history.forEach(r=> rows.push([r.id,r.type,r.amount, '\"' + (r.note || '') + '\"', r.ts]));
+      const csv = rows.map(r=> r.join(',')).join('\n');
+      const blob = new Blob([csv], {type: 'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'daytona_vault_history.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Importar CSV
+    importBtn.addEventListener('click', ()=> fileInput.click());
+    fileInput.addEventListener('change', (e)=>{
+      const f = e.target.files[0];
+      if(!f) return;
+      const reader = new FileReader();
+      reader.onload = ()=>{
+        const txt = reader.result;
+        try{
+          const lines = txt.split(/\r?\n/).filter(Boolean);
+          const items = lines.slice(1).map(l=> parseCsvLine(l));
+          items.forEach(it=>{
+            const id = it[0] || ('imp_' + Date.now() + '_' + Math.random().toString(36).slice(2,6));
+            const type = it[1] || 'in';
+            const amount = Number(it[2]) || 0;
+            const note = (it[3]||'').replace(/^\"|\"$/g,'');
+            const ts = Number(it[4]) || Date.now();
+            state.history.push({id,type,amount,note,ts});
+          });
+          recalcBalance();
+          saveState();
+          render();
+          alert('Importado ' + items.length + ' filas.');
+        }catch(ex){ alert('Error al importar: ' + ex); }
+      };
+      reader.readAsText(f);
+      fileInput.value='';
+    });
+
+    function parseCsvLine(line){
+      const parts = [];
+      let cur = '';
+      let inQuotes=false;
+      for(let i=0;i<line.length;i++){
+        const ch = line[i];
+        if(ch==='\"') { inQuotes = !inQuotes; cur += ch; }
+        else if(ch===',' && !inQuotes){ parts.push(cur); cur=''; }
+        else cur += ch;
+      }
+      parts.push(cur);
+      return parts;
+    }
+
+    // Inicializar
+    loadState();
+    render();
+  </script>
+</body>
+</html>

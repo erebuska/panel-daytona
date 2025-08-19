@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Daytona - Inventario Materiales</title>
+  <style>
+    :root{
+      --bg:#050406;
+      --panel:#0f0b12;
+      --violet:#8b5cf6;
+      --violet-2:#6d28d9;
+      --white:#ffffff;
+      --muted:#bfb8d9;
+      --glass: rgba(255,255,255,0.03);
+      --accent:#caa7ff;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg),#07060a);font-family:Inter,Segoe UI,Arial,sans-serif;color:var(--white)}
+    .wrap{max-width:1100px;margin:16px auto;padding:16px}
+    header{display:flex;align-items:center;gap:12px;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:56px;height:56px;border-radius:10px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 30px rgba(107,33,168,0.18); overflow:hidden;}
+    .logo img{width:100%; height:100%; border-radius:10px; object-fit:cover;}
+    h1{margin:0;font-size:20px;color:var(--violet);letter-spacing:0.4px}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+
+    .top-actions{display:flex;gap:8px;align-items:center}
+    .btn{padding:8px 12px;border-radius:8px;border:0;font-weight:700;cursor:pointer}
+    .btn-prim{background:linear-gradient(90deg,var(--violet),var(--violet-2));color:var(--white)}
+    .btn-sec{background:transparent;border:1px solid rgba(139,92,246,0.12);color:var(--violet)}
+    .btn-danger{background:transparent;border:1px solid rgba(255,107,107,0.12);color:#ff6b6b}
+
+    main{margin-top:16px;display:grid;grid-template-columns:1fr 420px;gap:16px}
+    .panel{background:linear-gradient(180deg,var(--panel),#0b0710);border:1px solid rgba(139,92,246,0.08);padding:14px;border-radius:12px;box-shadow:0 8px 30px rgba(2,1,8,0.45)}
+    .card{background:rgba(255,255,255,0.02);padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.02)}
+
+    /* Controls */
+    .controlGroup{display:flex;flex-direction:column;gap:10px}
+    label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+    input[type=text], input[type=number], select{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--white)}
+    .row{display:flex;gap:8px}
+    .half{flex:1}
+
+    .small{font-size:13px;color:var(--muted)}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{padding:8px;text-align:left;border-bottom:1px solid rgba(255,255,255,0.03)}
+    th{color:var(--muted);font-weight:600}
+    tr:hover td{background:rgba(255,255,255,0.01)}
+
+    /* Materials totals */
+    .materialsGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+    .matCard{padding:10px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);border:1px solid rgba(255,255,255,0.02);display:flex;justify-content:space-between;align-items:center}
+    .matName{font-weight:700;color:var(--accent)}
+
+    /* History list */
+    .historyList{max-height:320px;overflow:auto;padding-right:6px}
+
+    .history-row{display:flex;justify-content:space-between;align-items:center;padding:8px;border-bottom:1px solid rgba(255,255,255,0.02)}
+    .history-left{max-width:70%}
+    .muted{color:var(--muted);font-size:13px}
+
+    .quickButtons{display:flex;gap:6px;flex-wrap:wrap}
+    .chip{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03);cursor:pointer}
+
+    footer{margin-top:18px;text-align:center;color:var(--muted);font-size:13px;grid-column:1/-1}
+
+    @media(max-width:980px){
+      main{grid-template-columns:1fr; padding-bottom:60px}
+      .logo{width:48px;height:48px}
+      .materialsGrid{grid-template-columns:repeat(1,1fr)}
+    }
+
+    /* ----------------------------
+      Custom dark dropdown (materialSelect)
+    ----------------------------*/
+    .custom-select-wrapper { position: relative; }
+    .custom-select {
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.04);
+      border-radius: 8px;
+      color: var(--white);
+      padding: 8px 10px;
+      cursor: pointer;
+      user-select: none;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .custom-select .label { color: var(--muted); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .custom-select .chev { width:18px;height:18px; opacity:0.9; transform: rotate(0deg); transition: transform .18s ease; color:var(--muted) }
+    .custom-select.open .chev { transform: rotate(180deg); }
+
+    .custom-options {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 6px);
+      background: var(--panel);
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.03);
+      max-height: 220px;
+      overflow:auto;
+      box-shadow: 0 8px 30px rgba(2,1,8,0.55);
+      z-index: 9999;
+      padding:6px;
+    }
+    .custom-options .opt {
+      padding: 8px 10px;
+      border-radius:6px;
+      color: var(--white);
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:8px;
+    }
+    .custom-options .opt:hover { background: rgba(255,255,255,0.02); cursor:pointer; }
+    .custom-options .opt .mname { color: var(--accent); font-weight:700; }
+    .custom-options .opt .mqty { color: var(--muted); font-size:13px; }
+
+    /* hide native fallback select (kept for compatibility but invisible) */
+    #materialSelect { display:none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">
+          <img src="https://i.imgur.com/grxZCg7.png" alt="Daytona Logo">
+        </div>
+        <div>
+          <h1>Daytona — Inventario</h1>
+          <p class="lead">Registro de materiales</p>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="exportBtn" class="btn btn-sec">Exportar</button>
+        <button id="importBtn" class="btn btn-sec">Importar</button>
+        <input type="file" id="fileInput" accept=".json,.csv" style="display:none">
+        <button id="resetBtn" class="btn btn-danger">Borrar todo</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- LEFT: controls, materials, history -->
+      <section class="panel">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-weight:700">Registrar entrega / retiro</div>
+            <div class="small">Guarda localmente en el dispositivo</div>
+          </div>
+
+          <div style="margin-top:10px" class="controlGroup">
+            <label>Persona</label>
+            <input id="personInput" type="text" placeholder="Nombre de la persona">
+
+            <label>Material</label>
+
+            <!-- custom dropdown: replaces native select but keeps hidden input#materialSelect -->
+            <div class="custom-select-wrapper">
+              <input type="hidden" id="materialSelect" value="">
+              <div class="custom-select" id="materialSelectControl" tabindex="0" role="listbox" aria-expanded="false" aria-labelledby="materialLabel">
+                <div class="label" id="materialLabel">Seleccionar material</div>
+                <svg class="chev" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+
+              <div class="custom-options" id="materialOptions" style="display:none" role="listbox" aria-labelledby="materialLabel">
+                <!-- options created by JS -->
+              </div>
+            </div>
+            <!-- end custom dropdown -->
+
+            <label>Cantidad</label>
+            <input id="qtyInput" type="number" min="1" value="1">
+
+            <div class="row">
+              <button id="addBtn" class="btn btn-prim" style="flex:1">Agregar material</button>
+              <button id="removeBtn" class="btn btn-sec" style="flex:1">Quitar material</button>
+            </div>
+
+            <label style="margin-top:6px">Nota (opcional)</label>
+            <input id="noteInput" type="text" placeholder="Ej: intercambio, cambio, donación">
+
+            <div class="small" style="margin-top:8px">Atajos rápidos:</div>
+            <div class="quickButtons" style="margin-top:6px">
+              <div class="chip" data-qty="1">+1</div>
+              <div class="chip" data-qty="5">+5</div>
+              <div class="chip" data-qty="10">+10</div>
+              <div class="chip" data-qty="25">+25</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-weight:700">Totales por material</div>
+            <div class="small">Actualizado en tiempo real</div>
+          </div>
+          <div style="margin-top:10px" class="materialsGrid" id="materialsGrid">
+            <!-- tarjetas materiales -->
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-weight:700">Historial</div>
+            <div class="small" id="histCount">0</div>
+          </div>
+          <div class="historyList" id="historyList" style="margin-top:8px">
+            <!-- entries -->
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: lista de materials and utilities -->
+      <aside class="panel">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-weight:700">Lista de materiales</div>
+            <div class="small">Rápido</div>
+          </div>
+          <div style="margin-top:8px">
+            <table style="width:100%">
+              <thead>
+                <tr><th>Material</th><th style="text-align:right">Cantidad</th></tr>
+              </thead>
+              <tbody id="materialsTableBody">
+                <!-- llenado por JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div style="font-weight:700">Buscar / Filtros</div>
+          <label style="margin-top:8px">Buscar persona</label>
+          <input id="searchPerson" type="text" placeholder="Filtrar historial por persona">
+          <label style="margin-top:8px">Filtrar por material</label>
+          <select id="filterMaterial">
+            <option value="">— Todos —</option>
+          </select>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button id="applyFilter" class="btn btn-sec" style="flex:1">Aplicar</button>
+            <button id="clearFilter" class="btn" style="flex:1;border:1px solid rgba(255,255,255,0.03);background:transparent;color:var(--muted)">Limpiar</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div style="font-weight:700">Acciones</div>
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
+            <button id="exportCSV" class="btn btn-sec">Exportar historial CSV</button>
+            <button id="exportJSON" class="btn btn-sec">Exportar estado (JSON)</button>
+            <button id="importJSON" class="btn btn-sec">Importar JSON/CSV</button>
+            <button id="copyLast" class="btn btn-sec">Copiar último registro</button>
+          </div>
+        </div>
+
+      </aside>
+
+      <footer>Guardado localmente • Daytona</footer>
+    </main>
+  </div>
+
+  <!-- ======= SCRIPT (PARTE 2) ======= -->
+  <script>
+  /*
+    Daytona - Inventario Materiales (COMBINADO, con custom dropdown)
+  */
+
+  // Constantes / materials initiales
+  const MATERIALS = [
+    "Lingote de Oro",
+    "Cobre",
+    "Lingote de Plata",
+    "Hierro",
+    "Vidrio",
+    "Aluminio",
+    "Acero",
+    "Goma",
+    "Metal Chatarra",
+    "Plastico"
+  ];
+
+  const STORAGE_KEY = 'daytona_materials_v1';
+
+  // DOM referencias
+  const hiddenMaterialSelect = document.getElementById('materialSelect'); // hidden input
+  const materialOptionsContainer = document.getElementById('materialOptions');
+  const materialSelectControl = document.getElementById('materialSelectControl');
+  const materialLabel = document.getElementById('materialLabel');
+
+  const qtyInput = document.getElementById('qtyInput');
+  const personInput = document.getElementById('personInput');
+  const noteInput = document.getElementById('noteInput');
+  const addBtn = document.getElementById('addBtn');
+  const removeBtn = document.getElementById('removeBtn');
+  const quickChips = document.querySelectorAll('.chip');
+
+  const materialsGrid = document.getElementById('materialsGrid');
+  const materialsTableBody = document.getElementById('materialsTableBody');
+
+  const historyList = document.getElementById('historyList');
+  const histCountEl = document.getElementById('histCount');
+
+  const searchPerson = document.getElementById('searchPerson');
+  const filterMaterial = document.getElementById('filterMaterial');
+  const applyFilter = document.getElementById('applyFilter');
+  const clearFilter = document.getElementById('clearFilter');
+
+  const exportBtnTop = document.getElementById('exportBtn');
+  const importBtnTop = document.getElementById('importBtn');
+  const fileInput = document.getElementById('fileInput');
+  const resetBtn = document.getElementById('resetBtn');
+
+  const exportCSVBtn = document.getElementById('exportCSV');
+  const exportJSONBtn = document.getElementById('exportJSON');
+  const importJSONBtn = document.getElementById('importJSON');
+  const copyLastBtn = document.getElementById('copyLast');
+
+  // Estado
+  let state = {
+    materials: {}, // materialName -> qty (number)
+    history: []    // {id, person, material, qty, type: 'add'|'remove', note, ts}
+  };
+
+  // Utilidades
+  const uid = (prefix='id') => prefix + '_' + Date.now() + '_' + Math.random().toString(36).slice(2,8);
+
+  function saveState(){
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }catch(e){ console.error('Error guardando state', e); alert('No se pudo guardar en localStorage'); }
+  }
+
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        state = JSON.parse(raw);
+        // ensure materials keys exist
+        MATERIALS.forEach(m => { if(!(m in state.materials)) state.materials[m] = 0; });
+      } else {
+        initState();
+      }
+    }catch(e){
+      console.error('Error leyendo state', e);
+      initState();
+    }
+  }
+
+  function initState(){
+    state.materials = {};
+    MATERIALS.forEach(m => state.materials[m] = 0);
+    state.history = [];
+    saveState();
+  }
+
+  function fmt(n){ return Number(n).toLocaleString(); }
+  function now(){ return Date.now(); }
+  function escapeHtml(s){ if(s===undefined||s===null) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  // ---------------------------
+  // CUSTOM DROPDOWN population & behavior
+  // ---------------------------
+  function populateMaterialSelects(){
+    // hidden input
+    if (hiddenMaterialSelect) {
+      hiddenMaterialSelect.innerHTML = '';
+      MATERIALS.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = m;
+        hiddenMaterialSelect.appendChild(opt);
+      });
+      if(!hiddenMaterialSelect.value && MATERIALS.length) hiddenMaterialSelect.value = MATERIALS[0];
+    }
+
+    // visible options container
+    if(!materialOptionsContainer || !materialSelectControl || !materialLabel) return;
+    materialOptionsContainer.innerHTML = '';
+
+    MATERIALS.forEach(m=>{
+      const qty = state.materials[m] || 0;
+      const opt = document.createElement('div');
+      opt.className = 'opt';
+      opt.tabIndex = 0;
+      opt.setAttribute('role','option');
+      opt.dataset.value = m;
+      opt.innerHTML = `<div class="mname">${escapeHtml(m)}</div><div class="mqty">${fmt(qty)}</div>`;
+      opt.addEventListener('click', ()=> {
+        hiddenMaterialSelect.value = m;
+        materialLabel.textContent = m;
+        closeMaterialDropdown();
+        hiddenMaterialSelect.dispatchEvent(new Event('change'));
+      });
+      opt.addEventListener('keydown', (e)=>{
+        if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); opt.click(); }
+      });
+      materialOptionsContainer.appendChild(opt);
+    });
+
+    const curVal = (hiddenMaterialSelect.value) ? hiddenMaterialSelect.value : (MATERIALS[0] || '');
+    materialLabel.textContent = curVal;
+
+    // open/close logic
+    function toggleMaterialDropdown(){
+      const open = materialSelectControl.classList.toggle('open');
+      materialOptionsContainer.style.display = open ? 'block' : 'none';
+      materialSelectControl.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if(open){
+        const firstOpt = materialOptionsContainer.querySelector('.opt');
+        if(firstOpt) firstOpt.focus();
+      }
+    }
+    function closeMaterialDropdown(){
+      materialSelectControl.classList.remove('open');
+      materialOptionsContainer.style.display = 'none';
+      materialSelectControl.setAttribute('aria-expanded','false');
+    }
+
+    materialSelectControl.onclick = (e)=> { e.stopPropagation(); toggleMaterialDropdown(); };
+    materialSelectControl.onkeydown = (e)=> {
+      if(e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') { e.preventDefault();
+        if(materialOptionsContainer.style.display !== 'block'){ toggleMaterialDropdown(); }
+        const first = materialOptionsContainer.querySelector('.opt'); if(first) first.focus();
+      } else if(e.key === 'Escape'){ closeMaterialDropdown(); }
+    };
+
+    // close on outside click
+    document.addEventListener('click', (ev)=> {
+      if(!materialSelectControl.contains(ev.target) && !materialOptionsContainer.contains(ev.target)){
+        closeMaterialDropdown();
+      }
+    });
+  }
+
+  // Rendering
+  function renderMaterialsGrid(){
+    materialsGrid.innerHTML = '';
+    MATERIALS.forEach(m => {
+      const qty = state.materials[m] || 0;
+      const div = document.createElement('div');
+      div.className = 'matCard';
+      div.innerHTML = `<div>
+          <div class="matName">${escapeHtml(m)}</div>
+          <div class="muted">Total</div>
+        </div>
+        <div style="font-weight:700;font-size:18px;color:var(--accent)">${fmt(qty)}</div>`;
+      materialsGrid.appendChild(div);
+    });
+  }
+
+  function renderMaterialsTable(){
+    materialsTableBody.innerHTML = '';
+    MATERIALS.forEach(m => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${escapeHtml(m)}</td><td style="text-align:right">${fmt(state.materials[m]||0)}</td>`;
+      materialsTableBody.appendChild(tr);
+    });
+  }
+
+  function renderHistory(filterPerson='', filterMat=''){
+    historyList.innerHTML = '';
+    let list = state.history.slice().sort((a,b)=> b.ts - a.ts);
+
+    if(filterPerson) {
+      const q = filterPerson.trim().toLowerCase();
+      list = list.filter(h => (h.person||'').toLowerCase().includes(q));
+    }
+    if(filterMat) {
+      list = list.filter(h => h.material === filterMat);
+    }
+
+    if(list.length === 0){
+      historyList.innerHTML = `<div style="text-align:center;color:var(--muted);padding:14px">No hay registros.</div>`;
+      histCountEl.textContent = '0';
+      return;
+    }
+
+    list.forEach(h => {
+      const row = document.createElement('div');
+      row.className = 'history-row';
+      const date = new Date(h.ts).toLocaleString();
+      const leftHtml = `<div class="history-left">
+          <div style="font-weight:700">${escapeHtml(h.person||'—')} • ${escapeHtml(h.material)}</div>
+          <div class="muted" style="margin-top:6px">${date} • ${h.type === 'add' ? 'Agregado' : 'Quitado'} ${h.note ? '• ' + escapeHtml(h.note) : ''}</div>
+        </div>`;
+      const rightHtml = `<div style="text-align:right">
+          <div style="font-weight:700;color:${h.type==='add'?'#6ef58a':'#ff8b8b'}">${h.type==='add' ? '+':'-'} ${fmt(h.qty)}</div>
+          <div style="margin-top:8px"><button class="btn btn-sec delBtn" data-id="${h.id}">Eliminar</button></div>
+        </div>`;
+      row.innerHTML = leftHtml + rightHtml;
+      historyList.appendChild(row);
+    });
+
+    // attach delete buttons
+    historyList.querySelectorAll('.delBtn').forEach(btn => {
+      btn.addEventListener('click', (e)=>{
+        const id = e.currentTarget.dataset.id;
+        if(!confirm('Eliminar este registro del historial? (esto recalculará totales)')) return;
+        state.history = state.history.filter(x => x.id !== id);
+        rebuildTotalsFromHistory();
+        saveState();
+        renderAll();
+      });
+    });
+
+    histCountEl.textContent = String(list.length);
+  }
+
+  function renderAll(){
+    populateMaterialSelects();
+    renderMaterialsGrid();
+    renderMaterialsTable();
+    const fp = searchPerson.value.trim();
+    const fm = filterMaterial.value;
+    renderHistory(fp, fm);
+  }
+
+  // Actions: add / remove
+  function register(material, person, qty, type, note){
+    qty = Number(qty) || 0;
+    if(qty <= 0) { alert('Cantidad inválida'); return; }
+    if(!material || MATERIALS.indexOf(material) === -1){ alert('Material inválido'); return; }
+    if(!person) person = 'Anónimo';
+    const entry = { id: uid('h'), person, material, qty, type, note: note||'', ts: now() };
+    state.history.push(entry);
+    if(type === 'add') state.materials[material] = (Number(state.materials[material])||0) + qty;
+    else state.materials[material] = (Number(state.materials[material])||0) - qty;
+    saveState();
+    renderAll();
+  }
+
+  function rebuildTotalsFromHistory(){
+    MATERIALS.forEach(m => state.materials[m] = 0);
+    state.history.forEach(h => {
+      if(h.type === 'add') state.materials[h.material] = (state.materials[h.material]||0) + Number(h.qty||0);
+      else state.materials[h.material] = (state.materials[h.material]||0) - Number(h.qty||0);
+    });
+  }
+
+  // Quick-chips
+  quickChips.forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      const val = Number(chip.dataset.qty) || 0;
+      qtyInput.value = (Number(qtyInput.value)||0) + val;
+    });
+  });
+
+  // Button events
+  addBtn.addEventListener('click', ()=>{
+    const material = hiddenMaterialSelect.value || MATERIALS[0];
+    const qty = Number(qtyInput.value) || 0;
+    const person = personInput.value.trim();
+    const note = noteInput.value.trim();
+    register(material, person, qty, 'add', note);
+    qtyInput.value = 1;
+    noteInput.value = '';
+  });
+
+  removeBtn.addEventListener('click', ()=>{
+    const material = hiddenMaterialSelect.value || MATERIALS[0];
+    const qty = Number(qtyInput.value) || 0;
+    const person = personInput.value.trim();
+    const note = noteInput.value.trim();
+    const current = Number(state.materials[material]||0);
+    if(qty > current){
+      if(!confirm('La cantidad a quitar supera el stock actual. Continuar y permitir cantidad negativa?')) return;
+    }
+    register(material, person, qty, 'remove', note);
+    qtyInput.value = 1;
+    noteInput.value = '';
+  });
+
+  // Filters
+  applyFilter.addEventListener('click', ()=> renderHistory(searchPerson.value.trim(), filterMaterial.value));
+  clearFilter.addEventListener('click', ()=>{
+    searchPerson.value = '';
+    filterMaterial.value = '';
+    renderHistory();
+  });
+
+  // Copy last
+  copyLastBtn.addEventListener('click', async ()=>{
+    if(state.history.length === 0) return alert('No hay registros para copiar.');
+    const last = state.history[state.history.length - 1];
+    const text = `${last.person} • ${last.material} • ${last.type === 'add' ? '+' : '-'}${last.qty} • ${last.note || ''} • ${new Date(last.ts).toLocaleString()}`;
+    try{
+      await navigator.clipboard.writeText(text);
+      alert('Último registro copiado al portapapeles.');
+    }catch(e){
+      prompt('Copia manualmente el texto:', text);
+    }
+  });
+
+  // Export / Import
+  function exportHistoryCSV(){
+    const rows = [['id','type','person','material','qty','note','ts']];
+    state.history.forEach(h => rows.push([h.id,h.type, h.person, h.material, h.qty, (h.note||''), h.ts]));
+    const csv = rows.map(r => r.map(cell => `"${String(cell).replace(/"/g,'""')}"`).join(',')).join('\n');
+    downloadFile(csv, 'daytona_materials_history.csv', 'text/csv');
+  }
+
+  function exportStateJSON(){
+    const json = JSON.stringify(state, null, 2);
+    downloadFile(json, 'daytona_materials_state.json', 'application/json');
+  }
+
+  function downloadFile(content, filename, mime){
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  exportBtnTop.addEventListener('click', ()=> {
+    exportHistoryCSV();
+    exportStateJSON();
+  });
+  exportCSVBtn.addEventListener('click', exportHistoryCSV);
+  exportJSONBtn.addEventListener('click', exportStateJSON);
+
+  // Import (JSON or CSV)
+  importBtnTop.addEventListener('click', ()=> fileInput.click());
+  importJSONBtn.addEventListener('click', ()=> fileInput.click());
+
+  fileInput.addEventListener('change', (e)=>{
+    const f = e.target.files[0];
+    if(!f) return;
+    const reader = new FileReader();
+    reader.onload = ()=> {
+      const txt = reader.result;
+      // Try JSON first
+      try{
+        const parsed = JSON.parse(txt);
+        if(parsed && (parsed.materials || parsed.history || parsed.materials === undefined)){
+          if(confirm('Archivo JSON detectado. ¿Deseas reemplazar el estado actual por el importado? (Aceptar=reemplazar, Cancelar=añadir)')){
+            if(parsed.materials) state.materials = parsed.materials;
+            else initState();
+            state.history = parsed.history || [];
+          } else {
+            if(parsed.materials){
+              Object.keys(parsed.materials).forEach(k => {
+                state.materials[k] = (state.materials[k]||0) + Number(parsed.materials[k]||0);
+              });
+            }
+            (parsed.history || []).forEach(h => { h.id = h.id || uid('h'); state.history.push(h); });
+          }
+          rebuildTotalsFromHistory();
+          saveState(); renderAll();
+          alert('Importación JSON completa.');
+          fileInput.value = ''; return;
+        }
+      }catch(err){ /* not JSON */ }
+
+      // fallback: treat as CSV history
+      try{
+        const lines = txt.split(/\r?\n/).filter(Boolean);
+        if(lines.length === 0) throw 'CSV vacío';
+        const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
+        let added = 0;
+        lines.slice(1).forEach(line => {
+          const cols = parseCsvLine(line);
+          const obj = {};
+          headers.forEach((h,i)=> obj[h] = cols[i] || '');
+          const materialName = obj['material'] || obj['producto'] || obj['productname'] || '';
+          if(!materialName) return;
+          let material = MATERIALS.find(m => m.toLowerCase() === String(materialName).toLowerCase());
+          if(!material) return; // skip unknown
+          const type = (obj['type'] || 'add').toLowerCase() === 'remove' ? 'remove' : 'add';
+          const qty = Number(obj['qty']||obj['cantidad']||0);
+          const person = obj['person'] || obj['nombre'] || 'Importado';
+          const note = obj['note'] || obj['nota'] || '';
+          const ts = Number(obj['ts']) || Date.now();
+          const h = { id: obj['id'] || uid('h'), person, material, qty, type, note, ts };
+          state.history.push(h);
+          added++;
+        });
+        rebuildTotalsFromHistory();
+        saveState();
+        renderAll();
+        alert('Importación CSV completada. Filas añadidas: ' + added);
+      }catch(ex){
+        alert('No se pudo importar el archivo: ' + ex);
+      }
+      fileInput.value = '';
+    };
+    reader.readAsText(f);
+  });
+
+  function parseCsvLine(line){
+    const out = []; let cur = '', inQuotes = false;
+    for(let i=0;i<line.length;i++){
+      const ch = line[i];
+      if(ch === '"'){ inQuotes = !inQuotes; continue; }
+      if(ch === ',' && !inQuotes){ out.push(cur); cur = ''; continue; }
+      cur += ch;
+    }
+    out.push(cur);
+    return out.map(s => s.replace(/^"|"$/g,''));
+  }
+
+  // Reset all
+  resetBtn.addEventListener('click', ()=>{
+    if(!confirm('Borrar todo el inventario y el historial? Esta acción no se puede deshacer.')) return;
+    initState();
+    renderAll();
+    alert('Estado reiniciado.');
+  });
+
+  // copy state Ctrl+Shift+C
+  document.addEventListener('keydown', (e)=>{
+    if(e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'c'){
+      navigator.clipboard.writeText(JSON.stringify(state, null, 2)).then(()=> alert('Estado copiado al portapapeles.'));
+    }
+  });
+
+  // Initialization
+  function boot(){
+    loadState();
+    MATERIALS.forEach(m => { if(!(m in state.materials)) state.materials[m] = 0; });
+    // populate filter material select
+    filterMaterial.innerHTML = '<option value=\"\">— Todos —</option>';
+    MATERIALS.forEach(m => {
+      const opt = document.createElement('option'); opt.value = m; opt.textContent = m;
+      filterMaterial.appendChild(opt);
+    });
+    renderAll();
+  }
+
+  // exposed helper used after deletions/imports
+  function rebuildTotalsFromHistory(){
+    MATERIALS.forEach(m => state.materials[m] = 0);
+    state.history.forEach(h => {
+      if(h.type === 'add') state.materials[h.material] = (state.materials[h.material]||0) + Number(h.qty||0);
+      else state.materials[h.material] = (state.materials[h.material]||0) - Number(h.qty||0);
+    });
+  }
+
+  boot();
+  </script>
+  <!-- ======= END SCRIPT ======= -->
+</body>
+</html>

@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Daytona Inventory — Gestión de Productos</title>
+  <style>
+    :root{
+      --bg: #050406;
+      --panel: #0f0b12;
+      --violet: #8b5cf6;
+      --violet-2: #6d28d9;
+      --white: #ffffff;
+      --muted: #bfb8d9;
+      --glass: rgba(255,255,255,0.03);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg),#07060a);font-family:Inter,Segoe UI,Arial,sans-serif;color:var(--white)}
+    .wrap{max-width:1100px;margin:14px auto;padding:16px}
+    header{display:flex;align-items:center;gap:12px;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:56px;height:56px;border-radius:10px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 30px rgba(107,33,168,0.18); overflow:hidden;}
+    .logo img{width:100%; height:100%; border-radius:10px; object-fit:cover;}
+    h1{margin:0;font-size:20px;color:var(--violet);letter-spacing:0.4px}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+
+    .top-actions{display:flex;gap:10px;align-items:center}
+    .btn{padding:8px 12px;border-radius:8px;border:0;font-weight:700;cursor:pointer}
+    .btn-prim{background:linear-gradient(90deg,var(--violet),var(--violet-2));color:var(--white)}
+    .btn-sec{background:transparent;border:1px solid rgba(139,92,246,0.12);color:var(--violet)}
+    .btn-danger{background:transparent;border:1px solid rgba(255,107,107,0.12);color:#ff6b6b}
+
+    main{margin-top:16px;display:grid;grid-template-columns:1fr 420px;gap:16px}
+    .panel{background:linear-gradient(180deg,var(--panel),#0b0710);border:1px solid rgba(139,92,246,0.08);padding:14px;border-radius:12px;box-shadow:0 8px 30px rgba(2,1,8,0.45)}
+    
+    /* Left column (inventory + leaderboard + history) */
+    .inventory-section{display:flex;flex-direction:column;gap:12px}
+    .filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+    .search{flex:1}
+    .search input{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--white)}
+
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{padding:8px;text-align:left;border-bottom:1px solid rgba(255,255,255,0.03)}
+    th{color:var(--muted);font-weight:600}
+    tr:hover td{background:rgba(255,255,255,0.01)}
+
+    .small{font-size:13px;color:var(--muted)}
+
+    /* Right column (controls) */
+    .controlGroup{display:flex;flex-direction:column;gap:10px}
+    label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+    input[type=text], input[type=number], select{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--white)}
+    .row{display:flex;gap:8px}
+    .half{flex:1}
+
+    .card{background:rgba(255,255,255,0.02);padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.02)}
+
+    .leaderboardHeader{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .leaderboard{display:flex;flex-direction:column;gap:8px}
+    .leaderItem{display:flex;justify-content:space-between;padding:8px;border-radius:8px;background:rgba(255,255,255,0.01)}
+    .leaderItem .name{font-weight:700}
+
+    .historyList{max-height:260px;overflow:auto;padding-right:6px}
+
+    footer{margin-top:18px;text-align:center;color:var(--muted);font-size:13px;grid-column:1/-1}
+
+    /* responsive */
+    @media(max-width:980px){
+      main{grid-template-columns:1fr; padding-bottom:60px}
+      .logo{width:48px;height:48px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">
+          <img src="https://i.imgur.com/grxZCg7.png" alt="Daytona Logo">
+        </div>
+        <div>
+          <h1>Daytona — Gestor</h1>
+          <p class="lead">Inventario y movimientos.</p>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="exportCSV" class="btn btn-sec">Exportar CSV</button>
+        <button id="importCSV" class="btn btn-sec">Importar CSV</button>
+        <input type="file" id="fileInput" accept=".csv,.json" style="display:none">
+        <button id="clearAll" class="btn btn-danger">Resetear todo</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel inventory-section">
+        <!-- Filters / Search -->
+        <div class="filters">
+          <div class="search" style="flex:1">
+            <input id="searchInput" placeholder="Buscar producto o persona..." />
+          </div>
+          <div>
+            <select id="sortSelect">
+              <option value="name">Ordenar: Nombre</option>
+              <option value="stock">Ordenar: Stock</option>
+              <option value="sold">Ordenar: Vendidos</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Inventory table -->
+        <div class="card" id="inventoryCard">
+          <table id="inventoryTable">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Stock</th>
+                <th>Vendidos</th>
+                <th style="text-align:right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Dinámico -->
+            </tbody>
+          </table>
+          <div class="small" style="margin-top:8px">Haz clic en un producto para ver acciones (distribuir, vender, editar).</div>
+        </div>
+
+        <!-- Leaderboard -->
+        <div class="card leaderboard">
+          <div class="leaderboardHeader">
+            <div class="small">Top vendedores (por persona)</div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button id="refreshLeaderboard" class="btn btn-sec">Actualizar ahora</button>
+            </div>
+          </div>
+          <div id="leaderboardList" style="margin-top:8px"></div>
+        </div>
+
+        <!-- History -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="small">Historial de movimientos</div>
+            <div class="small" id="histCount">0</div>
+          </div>
+          <div class="historyList" id="historyList" style="margin-top:8px"></div>
+        </div>
+      </section>
+
+      <aside class="panel controlGroup">
+        <!-- Add product -->
+        <div class="card">
+          <div class="small">Agregar / editar producto</div>
+          <label>Nombre</label>
+          <input id="prodName" placeholder="Ej: Producto A" type="text" />
+          <label>Stock inicial</label>
+          <input id="prodStock" type="number" min="0" value="0" />
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button id="addProd" class="btn btn-prim" style="flex:1">Añadir producto</button>
+            <button id="updateProd" class="btn btn-sec" style="flex:1;display:none">Actualizar</button>
+          </div>
+        </div>
+
+        <!-- Distribute / Sell (SIN precio) -->
+        <div class="card">
+          <div class="small">Distribuir / Registrar venta</div>
+          <label>Producto</label>
+          <select id="txProduct"></select>
+          <label>Cantidad</label>
+          <input id="txQty" type="number" min="1" value="1" />
+          <label>Persona (a quien se entrega / quien vendió)</label>
+          <input id="txPerson" type="text" placeholder="Nombre" />
+          <label>Nota</label>
+          <input id="txNote" type="text" placeholder="Ej: Reparto turno noche" />
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button id="doDistribute" class="btn btn-sec" style="flex:1">Distribuir</button>
+            <button id="doSell" class="btn btn-prim" style="flex:1">Registrar venta</button>
+          </div>
+        </div>
+
+        <!-- Quick stats -->
+        <div class="card">
+          <div class="small">Stats rápidos</div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+            <div><strong id="totalStock">0</strong> unidades en stock</div>
+            <div><strong id="totalSold">0</strong> unidades registradas como vendidas</div>
+          </div>
+        </div>
+
+      </aside>
+
+      <footer>Guardado localmente • Daytona</footer>
+    </main>
+  </div>
+
+  <!-- Pega la PARTE 2 (JS) justo después de aquí y antes de </body> -->
+<script>
+/*
+  Daytona Inventory — PARTE 2 (JS) - actualizado
+  - Sin precios
+  - Leaderboard por persona
+  - Botón "Actualizar ahora"
+*/
+
+const STORAGE_KEY = 'daytona_inventory_v1';
+
+// DOM refs
+const inventoryTableBody = document.querySelector('#inventoryTable tbody');
+const txProductSelect = document.getElementById('txProduct');
+const historyList = document.getElementById('historyList');
+const leaderboardList = document.getElementById('leaderboardList');
+const histCountEl = document.getElementById('histCount');
+
+const addProdBtn = document.getElementById('addProd');
+const updateProdBtn = document.getElementById('updateProd');
+const prodNameInput = document.getElementById('prodName');
+const prodStockInput = document.getElementById('prodStock');
+
+const doDistributeBtn = document.getElementById('doDistribute');
+const doSellBtn = document.getElementById('doSell');
+const txQtyInput = document.getElementById('txQty');
+const txPersonInput = document.getElementById('txPerson');
+const txNoteInput = document.getElementById('txNote');
+
+const searchInput = document.getElementById('searchInput');
+const sortSelect = document.getElementById('sortSelect');
+
+const exportCSVBtn = document.getElementById('exportCSV');
+const importCSVBtn = document.getElementById('importCSV');
+const fileInput = document.getElementById('fileInput');
+const clearAllBtn = document.getElementById('clearAll');
+
+const totalStockEl = document.getElementById('totalStock');
+const totalSoldEl = document.getElementById('totalSold');
+const refreshLeaderboardBtn = document.getElementById('refreshLeaderboard');
+
+let state = { products: [], history: [] };
+let editingProductId = null;
+
+// helpers
+const uid = (prefix='id') => prefix + '_' + Date.now() + '_' + Math.random().toString(36).slice(2,8);
+
+function saveState(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){ console.error(e); } }
+function loadState(){ try{ const raw = localStorage.getItem(STORAGE_KEY); if(raw) state = JSON.parse(raw); }catch(e){ console.error(e); } }
+
+function formatMoney(n){ return '$' + Number(n).toLocaleString(); }
+function escapeHtml(str){ if(!str && str !== 0) return ''; return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// render inventory list
+function renderInventory(filter='', sortBy='name'){
+  let list = state.products.slice();
+  if(filter){ const q = filter.trim().toLowerCase(); list = list.filter(p => p.name.toLowerCase().includes(q)); }
+  if(sortBy === 'stock') list.sort((a,b)=> b.stock - a.stock);
+  else if(sortBy === 'sold') list.sort((a,b)=> b.sold - a.sold);
+  else list.sort((a,b)=> a.name.localeCompare(b.name));
+
+  inventoryTableBody.innerHTML = '';
+  list.forEach(p=>{
+    const tr = document.createElement('tr');
+    const nameTd = document.createElement('td');
+    nameTd.textContent = p.name;
+    nameTd.style.cursor = 'pointer';
+    nameTd.addEventListener('click', ()=> enterEditProduct(p.id));
+
+    const stockTd = document.createElement('td'); stockTd.textContent = p.stock;
+    const soldTd = document.createElement('td'); soldTd.textContent = p.sold;
+
+    const actionsTd = document.createElement('td');
+    actionsTd.style.textAlign = 'right';
+    actionsTd.style.width = '140px';
+    const btnEdit = document.createElement('button'); btnEdit.textContent = 'Editar'; btnEdit.className='btn btn-sec'; btnEdit.style.marginRight='6px';
+    btnEdit.addEventListener('click', ()=> enterEditProduct(p.id));
+    const btnDel = document.createElement('button'); btnDel.textContent='Eliminar'; btnDel.className='btn btn-danger';
+    btnDel.addEventListener('click', ()=>{
+      if(confirm(`Eliminar producto "${p.name}" y todo su historial relacionado?`)){
+        state.products = state.products.filter(x=> x.id !== p.id);
+        state.history = state.history.filter(h=> h.productId !== p.id);
+        saveState(); renderAll();
+      }
+    });
+    actionsTd.appendChild(btnEdit); actionsTd.appendChild(btnDel);
+
+    tr.appendChild(nameTd); tr.appendChild(stockTd); tr.appendChild(soldTd); tr.appendChild(actionsTd);
+    inventoryTableBody.appendChild(tr);
+  });
+  populateTxProductSelect();
+  updateQuickStats();
+}
+
+// populate tx select
+function populateTxProductSelect(){
+  txProductSelect.innerHTML = '';
+  state.products.forEach(p=>{
+    const opt = document.createElement('option'); opt.value = p.id; opt.textContent = p.name; txProductSelect.appendChild(opt);
+  });
+}
+
+// render history
+function renderHistory(){
+  historyList.innerHTML = '';
+  if(state.history.length === 0){
+    historyList.innerHTML = '<div style="text-align:center;color:var(--muted);padding:12px">No hay movimientos registrados.</div>';
+    histCountEl.textContent = '0'; return;
+  }
+  const ordered = state.history.slice().sort((a,b)=> b.ts - a.ts);
+  ordered.forEach(h=>{
+    const row = document.createElement('div');
+    row.style.display='flex'; row.style.justifyContent='space-between'; row.style.alignItems='center';
+    row.style.padding='8px'; row.style.borderBottom='1px solid rgba(255,255,255,0.02)';
+    const left = document.createElement('div');
+    const date = new Date(h.ts).toLocaleString();
+    const prod = state.products.find(p=> p.id === h.productId);
+    const prodName = prod ? prod.name : 'Producto eliminado';
+    left.innerHTML = `<div style="font-weight:700">${h.type === 'sale' ? 'Venta' : 'Distribución'} — ${escapeHtml(prodName)}</div>
+                      <div class="small" style="margin-top:4px">${date} • ${h.person ? escapeHtml(h.person) : '—'} ${h.note ? '• ' + escapeHtml(h.note) : ''}</div>`;
+    const right = document.createElement('div');
+    right.style.textAlign='right';
+    right.innerHTML = `<div style="margin-top:6px;font-weight:700">${h.qty} unidades</div>`;
+    const delBtn = document.createElement('button'); delBtn.textContent='Eliminar'; delBtn.className='btn btn-danger'; delBtn.style.marginLeft='8px';
+    delBtn.addEventListener('click', ()=>{
+      if(confirm('Eliminar este movimiento?')){
+        state.history = state.history.filter(x=> x.id !== h.id);
+        rebuildProductTotals();
+        saveState(); renderAll();
+      }
+    });
+    right.appendChild(delBtn);
+    row.appendChild(left); row.appendChild(right); historyList.appendChild(row);
+  });
+  histCountEl.textContent = String(state.history.length);
+}
+
+// leaderboard by person
+function renderLeaderboard(){
+  leaderboardList.innerHTML = '';
+  // aggregate sales by person
+  const map = new Map(); // person -> { qty, products: Map(prodName->qty) }
+  state.history.forEach(h=>{
+    if(h.type !== 'sale') return;
+    const person = (h.person || 'Sin asignar').trim();
+    const prod = state.products.find(p=> p.id === h.productId);
+    const prodName = prod ? prod.name : 'Producto eliminado';
+    if(!map.has(person)) map.set(person, { qty:0, products: new Map() });
+    const entry = map.get(person);
+    entry.qty += Number(h.qty) || 0;
+    entry.products.set(prodName, (entry.products.get(prodName) || 0) + Number(h.qty) || 0);
+  });
+
+  // convert to array and sort
+  const arr = Array.from(map.entries()).map(([person, data])=> ({ person, qty: data.qty, products: data.products }));
+  arr.sort((a,b)=> b.qty - a.qty);
+
+  if(arr.length === 0){
+    leaderboardList.innerHTML = '<div class="small">Sin datos aún.</div>'; return;
+  }
+
+  arr.slice(0,8).forEach(item=>{
+    const div = document.createElement('div');
+    div.className = 'leaderItem';
+    // build product mini list
+    const prodParts = [];
+    item.products.forEach((q,pn)=> prodParts.push(`${escapeHtml(pn)}: ${q}`));
+    const prodText = prodParts.join(' • ');
+    div.innerHTML = `<div>
+      <div class="name">${escapeHtml(item.person)}</div>
+      <div class="small">Vendió: ${item.qty} unidades ${prodText ? '• ' + prodText : ''}</div>
+    </div>
+    <div style="font-weight:700">${item.qty}</div>`;
+    leaderboardList.appendChild(div);
+  });
+}
+
+// quick stats
+function updateQuickStats(){
+  const totalStock = state.products.reduce((s,p)=> s + (Number(p.stock)||0), 0);
+  const totalSold = state.products.reduce((s,p)=> s + (Number(p.sold)||0), 0);
+  totalStockEl.textContent = String(totalStock);
+  totalSoldEl.textContent = String(totalSold);
+}
+
+// product editing
+function enterEditProduct(prodId){
+  const p = state.products.find(x=> x.id === prodId);
+  if(!p) return alert('Producto no encontrado');
+  editingProductId = p.id;
+  prodNameInput.value = p.name;
+  prodStockInput.value = p.stock;
+  addProdBtn.style.display = 'none';
+  updateProdBtn.style.display = 'inline-block';
+}
+
+updateProdBtn.addEventListener('click', ()=>{
+  if(!editingProductId) return;
+  const name = prodNameInput.value.trim();
+  const stock = Number(prodStockInput.value) || 0;
+  if(!name) return alert('Ingresa un nombre válido');
+  const p = state.products.find(x=> x.id === editingProductId);
+  if(!p) return alert('Producto no encontrado');
+  p.name = name;
+  p.stock = stock;
+  editingProductId = null;
+  prodNameInput.value=''; prodStockInput.value='0';
+  addProdBtn.style.display = 'inline-block';
+  updateProdBtn.style.display = 'none';
+  saveState(); renderAll();
+});
+
+// add product
+addProdBtn.addEventListener('click', ()=>{
+  const name = prodNameInput.value.trim();
+  const stock = Number(prodStockInput.value) || 0;
+  if(!name) return alert('Ingrese un nombre para el producto');
+  const existing = state.products.find(p=> p.name.toLowerCase() === name.toLowerCase());
+  if(existing){
+    if(!confirm('Ya existe un producto con ese nombre. ¿Agregar stock al existente?')) return;
+    existing.stock += stock;
+  } else {
+    const p = { id: uid('prod'), name, stock, sold:0 };
+    state.products.push(p);
+  }
+  prodNameInput.value=''; prodStockInput.value='0';
+  saveState(); renderAll();
+});
+
+// distribute
+doDistributeBtn.addEventListener('click', ()=>{
+  const prodId = txProductSelect.value;
+  const qty = Number(txQtyInput.value) || 0;
+  const person = txPersonInput.value.trim();
+  const note = txNoteInput.value.trim();
+  if(!prodId) return alert('Seleccioná un producto');
+  if(qty <= 0) return alert('Cantidad inválida');
+  const prod = state.products.find(p=> p.id === prodId);
+  if(!prod) return alert('Producto no encontrado');
+  if(qty > prod.stock){
+    if(!confirm('La cantidad supera el stock actual. Continuar y permitir stock negativo?')) return;
+  }
+  prod.stock -= qty;
+  const h = { id: uid('h'), type: 'distribute', productId: prod.id, qty, person, note, ts: Date.now() };
+  state.history.push(h);
+  saveState(); rebuildProductTotals(); renderAll();
+  txQtyInput.value = 1; txPersonInput.value=''; txNoteInput.value='';
+});
+
+// sell
+doSellBtn.addEventListener('click', ()=>{
+  const prodId = txProductSelect.value;
+  const qty = Number(txQtyInput.value) || 0;
+  const person = txPersonInput.value.trim();
+  const note = txNoteInput.value.trim();
+  if(!prodId) return alert('Seleccioná un producto');
+  if(qty <= 0) return alert('Cantidad inválida');
+  const prod = state.products.find(p=> p.id === prodId);
+  if(!prod) return alert('Producto no encontrado');
+  if(qty > prod.stock){
+    if(!confirm('La cantidad supera el stock actual. Vender de todos modos?')) return;
+  }
+  prod.stock -= qty;
+  prod.sold = (Number(prod.sold)||0) + qty;
+  const h = { id: uid('h'), type: 'sale', productId: prod.id, qty, person, note, ts: Date.now() };
+  state.history.push(h);
+  saveState(); renderAll();
+  txQtyInput.value = 1; txPersonInput.value=''; txNoteInput.value='';
+});
+
+// rebuild totals
+function rebuildProductTotals(){
+  state.products.forEach(p => { p.sold = 0; });
+  state.history.forEach(h=>{
+    if(h.type === 'sale'){
+      const p = state.products.find(x=> x.id === h.productId);
+      if(p) p.sold = (Number(p.sold)||0) + Number(h.qty||0);
+    }
+  });
+}
+
+// search / sort
+searchInput.addEventListener('input', ()=> renderInventory(searchInput.value, sortSelect.value));
+sortSelect.addEventListener('change', ()=> renderInventory(searchInput.value, sortSelect.value));
+
+// export / import (CSV or JSON)
+exportCSVBtn.addEventListener('click', ()=>{
+  // export history CSV
+  const rows = [['id','type','productId','productName','qty','person','note','ts']];
+  state.history.forEach(h=>{
+    const prod = state.products.find(p=> p.id === h.productId);
+    rows.push([h.id, h.type, h.productId, (prod? prod.name:''), h.qty, (h.person||''), (h.note||''), h.ts]);
+  });
+  const csv = rows.map(r => r.map(c=> `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  downloadFile(csv, 'daytona_history.csv', 'text/csv');
+
+  // export JSON state
+  const json = JSON.stringify(state, null, 2);
+  downloadFile(json, 'daytona_state.json', 'application/json');
+});
+
+importCSVBtn.addEventListener('click', ()=> fileInput.click());
+fileInput.addEventListener('change', (e)=>{
+  const f = e.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    const text = reader.result;
+    // try JSON
+    try{
+      const parsed = JSON.parse(text);
+      if(parsed && (parsed.products || parsed.history)){
+        if(confirm('Archivo JSON detectado. Reemplazar estado actual? Aceptar=reemplazar, Cancelar=añadir.')){
+          state = parsed;
+        } else {
+          // merge
+          const prodIds = new Set(state.products.map(p=>p.id));
+          parsed.products && parsed.products.forEach(p=> { if(!prodIds.has(p.id)) state.products.push(p); });
+          parsed.history && parsed.history.forEach(h=> state.history.push(h));
+        }
+        rebuildProductTotals(); saveState(); renderAll(); fileInput.value=''; return;
+      }
+    }catch(err){ /* not json */ }
+
+    // fallback CSV
+    try{
+      const lines = text.split(/\r?\n/).filter(Boolean);
+      if(lines.length === 0) throw 'CSV vacío';
+      const headers = parseCsvLine(lines[0]).map(h=>h.toLowerCase());
+      const rows = lines.slice(1);
+      let added = 0;
+      rows.forEach(line=>{
+        const cols = parseCsvLine(line);
+        const obj = {};
+        headers.forEach((h,i)=> obj[h] = cols[i] || '');
+        const prodName = obj['productname'] || obj['product'] || '';
+        let productId = obj['productid'] || findProductIdByName(prodName);
+        if(!productId && prodName){
+          const newP = { id: uid('prod'), name: prodName, stock:0, sold:0 };
+          state.products.push(newP); productId = newP.id;
+        }
+        if(!productId) return;
+        const hobj = { id: obj['id'] || uid('h'), type: obj['type'] || 'sale', productId, qty: Number(obj['qty']||0), person: obj['person']||'', note: obj['note']||'', ts: Number(obj['ts']) || Date.now() };
+        state.history.push(hobj); added++;
+      });
+      rebuildProductTotals(); saveState(); renderAll(); alert('Importación CSV completada. Filas añadidas: ' + added);
+    }catch(ex){ alert('No se pudo importar el archivo: ' + ex); }
+    fileInput.value='';
+  };
+  reader.readAsText(f);
+});
+
+// helpers
+function parseCsvLine(line){
+  const parts = []; let cur=''; let inQ=false;
+  for(let i=0;i<line.length;i++){
+    const ch = line[i];
+    if(ch === '"'){ inQ = !inQ; cur += ch; }
+    else if(ch === ',' && !inQ){ parts.push(cur.replace(/^"|"$/g,'')); cur = ''; }
+    else cur += ch;
+  }
+  parts.push(cur.replace(/^"|"$/g,'')); return parts;
+}
+function findProductIdByName(name){ if(!name) return null; const p = state.products.find(x=> x.name.toLowerCase() === name.toLowerCase()); return p ? p.id : null; }
+function downloadFile(content, filename, mime){ const blob = new Blob([content], { type: mime }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url); }
+
+// clear all
+clearAllBtn.addEventListener('click', ()=>{
+  if(!confirm('¿Seguro? Esto borrará productos e historial.')) return;
+  state = { products: [], history: [] }; saveState(); renderAll();
+});
+
+// rebuild+render
+function renderAll(){
+  renderInventory(searchInput.value, sortSelect.value);
+  renderHistory();
+  renderLeaderboard();
+}
+
+// rebuild totals after history change
+function rebuildProductTotals(){
+  state.products.forEach(p=> p.sold = 0);
+  state.history.forEach(h=>{
+    if(h.type === 'sale'){
+      const p = state.products.find(x=> x.id === h.productId);
+      if(p) p.sold = (Number(p.sold)||0) + Number(h.qty||0);
+    }
+  });
+}
+
+// refresh leaderboard button
+refreshLeaderboardBtn.addEventListener('click', ()=> renderLeaderboard());
+
+// init
+loadState(); rebuildProductTotals(); renderAll();
+
+// keyboard conveniences
+prodNameInput.addEventListener('keydown',(e)=> { if(e.key==='Enter') addProdBtn.click(); });
+txQtyInput.addEventListener('keydown',(e)=> { if(e.key==='Enter') doSellBtn.click(); });
+
+</script>

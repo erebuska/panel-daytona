@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Panel Daytona</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{
+      --bg:#050406;
+      --panel:#0f0b12;
+      --violet:#8b5cf6;
+      --violet-2:#6d28d9;
+      --white:#ffffff;
+      --muted:#bfb8d9;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:linear-gradient(180deg,var(--bg),#07060a);color:var(--white)}
+
+    /* Pantalla de bloqueo */
+    #lockscreen{
+      position:fixed;top:0;left:0;width:100%;height:100%;
+      display:flex;flex-direction:column;justify-content:center;align-items:center;
+      background:linear-gradient(180deg,#050406,#0f0b12);z-index:9999;
+    }
+    #lockscreen input{
+      padding:10px 14px;border-radius:8px;border:1px solid #444;
+      background:#1a1620;color:#fff;font-size:16px;outline:none;
+    }
+    #lockscreen button{
+      margin-top:12px;padding:10px 16px;border:0;border-radius:8px;
+      background:linear-gradient(90deg,#8b5cf6,#6d28d9);color:#fff;font-weight:700;cursor:pointer;
+    }
+    #lockscreen p{color:#aaa;font-size:13px;margin-top:8px}
+
+    /* Contenido real (oculto por defecto) */
+    #content{display:none}
+
+    header{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:12px;background:var(--panel);border-bottom:2px solid rgba(139,92,246,0.12)}
+    .brand{display:flex;align-items:center;gap:12px}
+    .brand img{width:44px;height:44px;border-radius:8px;object-fit:cover}
+    .tabs{display:flex;gap:8px}
+    .tab{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--white);padding:8px 12px;border-radius:8px;cursor:pointer}
+    .tab.active{background:linear-gradient(90deg,var(--violet),var(--violet-2));color:#fff}
+    main{padding:14px}
+    .page{display:none;height:calc(100vh - 120px)}
+    .page.active{display:block}
+    .frameWrap{height:100%;border-radius:10px;border:1px solid rgba(255,255,255,0.03);overflow:hidden;box-shadow:0 8px 30px rgba(2,1,8,0.5)}
+    iframe{width:100%;height:100%;border:0;background:transparent}
+    .info{padding:12px;background:rgba(255,255,255,0.02);border-radius:8px;color:var(--muted)}
+    @media(max-width:900px){ header{flex-direction:column;align-items:flex-start} .tabs{flex-wrap:wrap} .page{height:auto} iframe{height:70vh} }
+  </style>
+</head>
+<body>
+  <!-- Pantalla de bloqueo -->
+  <div id="lockscreen">
+    <h2>🔒Panel Daytona🔒</h2>
+    <input type="password" id="clave" placeholder="Ingresa la clave" />
+    <button onclick="checkPass()">Entrar</button>
+    <p id="msg"></p>
+  </div>
+
+  <!-- CONTENIDO REAL -->
+  <div id="content">
+    <header>
+      <div class="brand">
+        <img src="https://i.imgur.com/grxZCg7.png" alt="Daytona">
+        <div>
+          <div style="font-weight:700">Daytona Panel</div>
+          <div style="font-size:12px;color:var(--muted)"></div>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Menú Daytona">
+        <button class="tab active" data-page="p-banco">Banco</button>
+        <button class="tab" data-page="p-meta">Metanfetamina</button>
+        <button class="tab" data-page="p-materiales">Materiales</button>
+        <button class="tab" data-page="p-armas">Armamento</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- BANCO -->
+      <section id="p-banco" class="page active">
+        <div class="frameWrap">
+          <iframe src="banco.html" title="Banco (Daytona)"></iframe>
+        </div>
+      </section>
+
+      <!-- METANFETAMINA -->
+      <section id="p-meta" class="page">
+        <div class="frameWrap">
+          <iframe src="metanfetamina.html" title="Metanfetamina (Daytona)"></iframe>
+        </div>
+      </section>
+
+      <!-- MATERIALES -->
+      <section id="p-materiales" class="page">
+        <div class="frameWrap">
+          <iframe src="materiales.html" title="Materiales (Daytona)"></iframe>
+        </div>
+      </section>
+
+      <!-- ARMAMENTO -->
+      <section id="p-armas" class="page">
+        <div class="frameWrap">
+          <iframe src="armamento.html" title="Armamento (Daytona)"></iframe>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Clave de acceso 🔑 (cámbiala por la tuya)
+    const PASSWORD = "DyT@2025!xR#9zQf";
+
+    function checkPass(){
+      const input = document.getElementById("clave").value;
+      if(input === PASSWORD){
+        document.getElementById("lockscreen").style.display="none";
+        document.getElementById("content").style.display="block";
+      } else {
+        document.getElementById("msg").textContent="❌ Clave incorrecta";
+      }
+    }
+
+    // Navegación de pestañas
+    document.querySelectorAll('.tab').forEach(tab=>{
+      tab.addEventListener('click', ()=>{
+        document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+        document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(tab.dataset.page).classList.add('active');
+        const iframe = document.querySelector('#'+tab.dataset.page+' iframe');
+        if(iframe) iframe.focus();
+      });
+    });
+  </script>
+</body>
+</html>
